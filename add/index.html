@@ -260,16 +260,16 @@ async function cover(photos){
 
 /* ---------- GitHub ---------- */
 /* one-time setup link: .../add/#k=TOKEN saves the key and removes it from the address bar */
-if(location.hash.startsWith('#k=')){const k=decodeURIComponent(location.hash.slice(3)).trim();if(k)store.set('gh_token',k);history.replaceState(null,'',location.pathname);}
+if(location.hash.startsWith('#k=')){const k=decodeURIComponent(location.hash.slice(3)).replace(/[^A-Za-z0-9_]/g,'');if(k)store.set('gh_token',k);history.replaceState(null,'',location.pathname);}
 const token=()=>store.get('gh_token');
 function askToken(){ $('#tokErr').textContent=''; $('#tok').value=''; open('#setup'); }
 $('#tokSave').onclick=async()=>{
-  const t=$('#tok').value.trim(); if(!t){$('#tokErr').textContent='الصق المفتاح الأول';return;}
+  const t=$('#tok').value.replace(/[^A-Za-z0-9_]/g,''); if(!t){$('#tokErr').textContent='الصق المفتاح الأول';return;}
   $('#tokSave').textContent='بتأكد…';
   try{ const r=await fetch(`${API}/repos/${OWNER}/${REPO}`,{headers:{Authorization:'Bearer '+t}}); const j=await r.json();
     if(!r.ok||!(j.permissions&&j.permissions.push)) throw new Error(r.ok?'المفتاح ده مش معاه صلاحية الكتابة على الريبو':'المفتاح غلط أو منتهي');
     store.set('gh_token',t); close('#setup');
-  }catch(e){ $('#tokErr').textContent=e.message; }
+  }catch(e){ $('#tokErr').textContent=(e instanceof TypeError)?'مش قادر أوصل لـ GitHub. اتأكد من النت، وإن المفتاح متنسخ صح من غير أي علامات زيادة.':e.message; }
   $('#tokSave').textContent='حفظ';
 };
 async function gh(path,opt={}){
