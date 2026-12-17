@@ -61,6 +61,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .cats{display:flex;flex-wrap:wrap;gap:8px}
 .cat{border:1px solid var(--line);padding:8px 14px;border-radius:99px;font-weight:600;font-size:.88rem;direction:ltr}
 .cat.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cat.newcat{border-style:dashed;color:var(--blue);direction:rtl}
 .note{color:var(--muted);font-size:.85rem;margin-top:14px;line-height:1.6}
 .bar{height:6px;background:var(--soft);border-radius:6px;overflow:hidden;margin:20px 0 8px}
 .bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
@@ -159,9 +160,14 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 
 <script>
 const OWNER='drshabaka', REPO='drshabaka.github.io', BRANCH='main', API='https://api.github.com';
-const TYPES={endo:'Root canal',resto:'Fillings',surgery:'Surgery'}; const CATS=Object.keys(TYPES);
-const toView=j=>({items:(j.cases||[]).map(c=>({title:c.title,category:c.type,note:c.note||'',image:c.image}))});
+const TYPES={endo:'Root canal',resto:'Fillings',surgery:'Surgery'}; let CATS=Object.keys(TYPES);
+/* extra categories live in cases.json as "types":[{id,name}] */
+const toView=j=>{ (j.types||[]).forEach(t=>{ if(t&&t.id&&!TYPES[t.id]){TYPES[t.id]=t.name;} }); CATS=Object.keys(TYPES);
+  return {items:(j.cases||[]).map(c=>({title:c.title,category:c.type,note:c.note||'',image:c.image}))}; };
+let newType=null; /* a category made in this sheet, saved with the case */
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const tn=k=>TYPES[k]||k;
+const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const $=s=>document.querySelector(s);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let data={items:[]}, flt='All', picks=[], cat=null, viewIdx=-1;
@@ -220,7 +226,7 @@ function drawSort(){
 $('#sortSave').onclick=async()=>{ close('#sort'); await publish({order:sorted.map(c=>c.image)}); };
 
 /* ---------- new case ---------- */
-$('#fab').onclick=()=>{ if(!token())return askToken(); picks=[]; cat=null; $('#ttl').value=''; drawNew(); open('#new'); };
+$('#fab').onclick=()=>{ if(!token())return askToken(); picks=[]; cat=null; newType=null; $('#ttl').value=''; drawNew(); open('#new'); };
 $('#big').onclick=e=>{ if(!picks.length) $('#file').click(); };
 $('#file').onchange=async e=>{
   const files=[...e.target.files]; e.target.value='';
@@ -233,11 +239,22 @@ function drawNew(){
   $('#thumbs').innerHTML=picks.map((p,k)=>`<div class="th"><img src="${p.url}"><button class="rm" data-k="${k}">×</button><span class="no">${k+1}</span></div>`).join('')+(picks.length?`<button class="addmore" id="more">+</button>`:'');
   document.querySelectorAll('.th .rm').forEach(b=>b.onclick=()=>{picks.splice(+b.dataset.k,1);drawNew();});
   if($('#more'))$('#more').onclick=()=>$('#file').click();
-  $('#cats').innerHTML=CATS.map(c=>`<button class="cat${c===cat?' on':''}" data-c="${c}">${tn(c)}</button>`).join('');
-  document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{cat=b.dataset.c;drawNew();});
+  const all=newType&&!CATS.includes(newType.id)?[...CATS,newType.id]:CATS;
+  $('#cats').innerHTML=all.map(c=>`<button class="cat${c===cat?' on':''}" data-c="${c}">${esc(newType&&c===newType.id?newType.name:tn(c))}</button>`).join('')+`<button class="cat newcat" id="addCat">+ نوع جديد</button>`;
+  document.querySelectorAll('.cat:not(.newcat)').forEach(b=>b.onclick=()=>{cat=b.dataset.c;drawNew();});
+  $('#addCat').onclick=()=>{
+    const name=(prompt('اسم النوع الجديد زي ما هيظهر على الموقع (يفضّل بالإنجليزي زي الباقي)\nمثلاً: Orthodontics أو Crowns أو Whitening')||'').trim().slice(0,40);
+    if(!name)return;
+    const same=CATS.find(k=>tn(k).toLowerCase()===name.toLowerCase());
+    if(same){cat=same;drawNew();return;}
+    let id=slug(name)||('type-'+Date.now().toString(36)); while(TYPES[id])id+='-2';
+    newType={id,name}; cat=id; drawNew();
+  };
   $('#publish').disabled=!(picks.length&&cat);
 }
-$('#publish').onclick=async()=>{ if(!picks.length||!cat)return; close('#new'); await publish({add:{photos:picks,category:cat,title:($('#ttl').value.trim()||(cat==='endo'?'Root canal treatment':cat==='resto'?'Composite restoration':'Surgical extraction'))}}); };
+$('#publish').onclick=async()=>{ if(!picks.length||!cat)return; close('#new');
+  const nt=newType&&newType.id===cat?newType:null, def={endo:'Root canal treatment',resto:'Composite restoration',surgery:'Surgical extraction'};
+  await publish({add:{photos:picks,category:cat,newType:nt,title:($('#ttl').value.trim()||def[cat]||(nt?nt.name:tn(cat)))}}); };
 
 /* image -> JPEG, max 1200px */
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});}
@@ -298,6 +315,7 @@ async function publish({add,remove,order}){
       progress(40,'برفع الصورة…');
       const bl=await gh(`/repos/${OWNER}/${REPO}/git/blobs`,{method:'POST',body:JSON.stringify({content:await b64(blob),encoding:'base64'})});
       tree.push({path,mode:'100644',type:'blob',sha:bl.sha});
+      if(add.newType){ json.types=json.types||[]; if(!json.types.some(t=>t.id===add.newType.id)) json.types.push(add.newType); }
       json.cases.push({title:add.title,type:add.category,note:'',image:path});
       msg=`Add case ${n} (${add.category})`;
     } else if(order){
