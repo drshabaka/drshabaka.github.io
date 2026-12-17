@@ -447,15 +447,20 @@ Promise.all([getJSON("data/cases.json"), getJSON("data/experience.json"), getJSO
     cases = (c.cases || []).map((x, i) => ({ t: x.title, type: x.type, note: x.note, img: x.image, no: String(i + 1).padStart(2, "0") }));
     // extra categories added from /add live in cases.json "types"; a chip shows once it has a case
     const filters = document.querySelector("#cases .filters");
+    // an entry can also rename a built-in category, or hide it ({id, hidden: true})
     (c.types || []).forEach(t => {
-      if (!t || !t.id || TYPES[t.id]) return;
+      if (!t || !t.id) return;
+      const chip = filters.querySelector(`.chip[data-f="${CSS.escape(t.id)}"]`);
+      if (t.hidden) { delete TYPES[t.id]; if (chip) chip.remove(); return; }
+      if (!t.name) return;
       TYPES[t.id] = t.name;
-      if (!cases.some(x => x.type === t.id)) return;
-      filters.insertAdjacentHTML("beforeend", `<button class="chip" type="button" data-f="${esc(t.id)}" aria-pressed="false">${esc(t.name)}<span class="n"></span></button>`);
+      if (chip) chip.firstChild.textContent = t.name;
+      else filters.insertAdjacentHTML("beforeend", `<button class="chip" type="button" data-f="${esc(t.id)}" aria-pressed="false">${esc(t.name)}<span class="n"></span></button>`);
     });
     document.querySelectorAll(".chip").forEach(chip => {
-      const f = chip.dataset.f;
-      chip.querySelector(".n").textContent = f === "all" ? cases.length : cases.filter(x => x.type === f).length;
+      const f = chip.dataset.f, n = f === "all" ? cases.length : cases.filter(x => x.type === f).length;
+      chip.querySelector(".n").textContent = n;
+      if (!n && f !== "all") chip.remove();
     });
     renderCases("all");
 
