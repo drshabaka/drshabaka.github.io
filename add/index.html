@@ -83,6 +83,10 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .srow button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);font-size:1.1rem;flex:none}
 .srow button:disabled{opacity:.3}
 .srow.moved{background:#FFF8E6}
+.srow .t b.nm{direction:ltr}
+.srow button.del{color:var(--red);border-color:#f1caca}
+.movebox{background:#FFF8E6;border-radius:12px;padding:12px;margin:10px 0}
+.movebox .cats{margin-top:8px}
 .view .big{border-radius:0}
 .view .meta{padding:12px 16px}
 .view .meta b{direction:ltr;display:inline-block}
@@ -93,7 +97,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 </head>
 <body>
 <div class="app">
-  <div class="top"><b>drshabaka</b><span><button id="sortBtn" style="color:var(--blue);font-weight:600;font-size:.9rem;margin-left:14px">ترتيب ⇅</button><a href="../" target="_blank">الموقع ↗</a></span></div>
+  <div class="top"><b>drshabaka</b><span><button id="sortBtn" style="color:var(--blue);font-weight:600;font-size:.9rem;margin-left:14px">ترتيب ⇅</button><button id="typesBtn" style="color:var(--blue);font-weight:600;font-size:.9rem;margin-left:14px">الأنواع ✎</button><a href="../" target="_blank">الموقع ↗</a></span></div>
   <div class="prof">
     <img src="../img/portrait.jpg" alt="">
     <div class="stats"><div><b id="cnt">–</b><span>حالة</span></div><div><b id="pcnt">–</b><span>نوع</span></div></div>
@@ -145,6 +149,16 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   </div>
 </div>
 
+<!-- Categories -->
+<div class="sheet" id="types">
+  <div class="sh-top"><button class="x" data-close>×</button><b>أنواع الحالات</b><span style="width:36px"></span></div>
+  <div class="sh-body" style="padding:8px 12px">
+    <p class="note" style="margin:0 4px 8px">✎ عشان تغيّر اسم النوع زي ما بيظهر على الموقع، و 🗑 عشان تمسحه. لو النوع فيه حالات هتختار تتنقل لأنهي نوع، ومش هيتمسح أي حالة.</p>
+    <div id="typeList"></div>
+    <div id="moveBox"></div>
+  </div>
+</div>
+
 <!-- Setup -->
 <div class="sheet" id="setup">
   <div class="sh-top"><button class="x" data-close>×</button><b>تفعيل الإضافة</b><span style="width:36px"></span></div>
@@ -160,9 +174,11 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 
 <script>
 const OWNER='drshabaka', REPO='drshabaka.github.io', BRANCH='main', API='https://api.github.com';
-const TYPES={endo:'Root canal',resto:'Fillings',surgery:'Surgery'}; let CATS=Object.keys(TYPES);
-/* extra categories live in cases.json as "types":[{id,name}] */
-const toView=j=>{ (j.types||[]).forEach(t=>{ if(t&&t.id&&!TYPES[t.id]){TYPES[t.id]=t.name;} }); CATS=Object.keys(TYPES);
+const BASE={endo:'Root canal',resto:'Fillings',surgery:'Surgery'}; let TYPES={...BASE}, CATS=Object.keys(TYPES);
+/* categories live in cases.json as "types":[{id,name}]: new ones, a new name for a built-in one,
+   or {id,hidden:true} for a built-in one that was deleted */
+const applyTypes=j=>{ TYPES={...BASE}; (j.types||[]).forEach(t=>{ if(!t||!t.id)return; if(t.hidden)delete TYPES[t.id]; else if(t.name)TYPES[t.id]=t.name; }); CATS=Object.keys(TYPES); };
+const toView=j=>{ applyTypes(j);
   return {items:(j.cases||[]).map(c=>({title:c.title,category:c.type,note:c.note||'',image:c.image}))}; };
 let newType=null; /* a category made in this sheet, saved with the case */
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -224,6 +240,37 @@ function drawSort(){
   });
 }
 $('#sortSave').onclick=async()=>{ close('#sort'); await publish({order:sorted.map(c=>c.image)}); };
+
+/* ---------- categories: rename / delete ---------- */
+let delId=null, moveTo=null;
+$('#typesBtn').onclick=()=>{ if(!token())return askToken(); delId=null; moveTo=null; drawTypes(); open('#types'); };
+const countOf=id=>data.items.filter(c=>c.category===id).length;
+function drawTypes(){
+  $('#typeList').innerHTML=CATS.map(id=>`<div class="srow"><div class="t"><b class="nm">${esc(tn(id))}</b><span>${countOf(id)} حالة</span></div><button data-a="ren" data-id="${esc(id)}" aria-label="تغيير الاسم">✎</button><button class="del" data-a="del" data-id="${esc(id)}" aria-label="مسح" ${CATS.length>1?'':'disabled'}>🗑</button></div>`).join('');
+  document.querySelectorAll('#typeList button').forEach(b=>b.onclick=()=>b.dataset.a==='ren'?renType(b.dataset.id):askDel(b.dataset.id));
+  if(!delId){ $('#moveBox').innerHTML=''; return; }
+  const n=countOf(delId), others=CATS.filter(k=>k!==delId);
+  $('#moveBox').innerHTML=`<div class="movebox"><b>مسح "${esc(tn(delId))}"</b><p class="note" style="margin-top:6px">فيه ${n} حالة من النوع ده. اختار تتنقل لأنهي نوع:</p>
+    <div class="cats">${others.map(k=>`<button class="cat${k===moveTo?' on':''}" data-c="${esc(k)}">${esc(tn(k))}</button>`).join('')}</div>
+    <button class="btn red" id="delGo" ${moveTo?'':'disabled'} style="${moveTo?'':'opacity:.4'}">انقل الحالات وامسح النوع</button>
+    <button class="btn ghost" id="delNo">إلغاء</button></div>`;
+  document.querySelectorAll('#moveBox .cat').forEach(b=>b.onclick=()=>{moveTo=b.dataset.c;drawTypes();});
+  $('#delNo').onclick=()=>{delId=null;moveTo=null;drawTypes();};
+  $('#delGo').onclick=async()=>{ if(!moveTo)return; const d=delId,m=moveTo; close('#types'); await publish({types:{del:d,moveTo:m}}); };
+  $('#moveBox').scrollIntoView({block:'nearest'});
+}
+async function renType(id){
+  const name=(prompt(`الاسم الجديد لـ "${tn(id)}" زي ما هيظهر على الموقع:`,tn(id))||'').trim().slice(0,40);
+  if(!name||name===tn(id))return;
+  if(CATS.some(k=>k!==id&&tn(k).toLowerCase()===name.toLowerCase())){alert('فيه نوع تاني بنفس الاسم ده.');return;}
+  close('#types'); await publish({types:{rename:id,name}});
+}
+async function askDel(id){
+  if(CATS.length<2)return;
+  if(countOf(id)){ delId=id; moveTo=null; drawTypes(); return; }
+  if(!confirm(`متأكد إنك عايز تمسح النوع "${tn(id)}"؟`))return;
+  close('#types'); await publish({types:{del:id}});
+}
 
 /* ---------- new case ---------- */
 $('#fab').onclick=()=>{ if(!token())return askToken(); picks=[]; cat=null; newType=null; $('#ttl').value=''; drawNew(); open('#new'); };
@@ -299,7 +346,9 @@ const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr
 const utf8b64=s=>btoa(unescape(encodeURIComponent(s)));
 function progress(pct,msg){ $('#progBody').innerHTML=`<h2>${msg}</h2><div class="bar"><i style="width:${pct}%"></i></div><p class="note">ما تقفلش الصفحة لحد ما يخلص</p>`; }
 
-async function publish({add,remove,order}){
+/* put one category entry in cases.json "types" (replaces any entry with the same id; null removes it) */
+function setType(json,id,entry){ json.types=(json.types||[]).filter(t=>t&&t.id!==id); if(entry)json.types.push(entry); if(!json.types.length)delete json.types; }
+async function publish({add,remove,order,types}){
   open('#prog'); progress(5,'بجهّز…');
   try{
     const ref=await gh(`/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`);
@@ -315,9 +364,20 @@ async function publish({add,remove,order}){
       progress(40,'برفع الصورة…');
       const bl=await gh(`/repos/${OWNER}/${REPO}/git/blobs`,{method:'POST',body:JSON.stringify({content:await b64(blob),encoding:'base64'})});
       tree.push({path,mode:'100644',type:'blob',sha:bl.sha});
-      if(add.newType){ json.types=json.types||[]; if(!json.types.some(t=>t.id===add.newType.id)) json.types.push(add.newType); }
+      if(add.newType) setType(json,add.newType.id,BASE[add.newType.id]&&BASE[add.newType.id]===add.newType.name?null:add.newType);
       json.cases.push({title:add.title,type:add.category,note:'',image:path});
       msg=`Add case ${n} (${add.category})`;
+    } else if(types){
+      if(types.rename){
+        const id=types.rename; setType(json,id,BASE[id]===types.name?null:{id,name:types.name});
+        msg=`Rename category ${id} to ${types.name}`;
+      } else {
+        const id=types.del, n=json.cases.filter(c=>c.type===id).length;
+        if(n&&!types.moveTo) throw new Error('النوع ده بقى فيه حالات. افتح الأنواع تاني واختار تتنقل فين.');
+        json.cases.forEach(c=>{ if(c.type===id) c.type=types.moveTo; });
+        setType(json,id,BASE[id]?{id,hidden:true}:null);
+        msg=`Remove category ${id}`+(n?` (${n} cases moved to ${types.moveTo})`:'');
+      }
     } else if(order){
       const pos=new Map(order.map((im,k)=>[im,k]));
       json.cases.sort((a,b)=>(pos.has(a.image)?pos.get(a.image):1e6)-(pos.has(b.image)?pos.get(b.image):1e6));
@@ -335,7 +395,7 @@ async function publish({add,remove,order}){
     const cm=await gh(`/repos/${OWNER}/${REPO}/git/commits`,{method:'POST',body:JSON.stringify({message:msg,tree:t.sha,parents:[ref.object.sha]})});
     await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`,{method:'PATCH',body:JSON.stringify({sha:cm.sha})});
     data=toView(json); flt='All'; render();
-    $('#progBody').innerHTML=`<div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div><h2>${add?'اتنشرت!':order?'اتحفظ الترتيب':'اتمسحت'}</h2><p class="note">هتظهر على الموقع خلال دقيقة أو اتنين.</p><a class="btn" href="../#cases" target="_blank">افتح الموقع</a><button class="btn ghost" data-close>تمام</button>`;
+    $('#progBody').innerHTML=`<div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div><h2>${add?'اتنشرت!':order?'اتحفظ الترتيب':types?(types.rename?'اتغيّر الاسم':'اتمسح النوع'):'اتمسحت'}</h2><p class="note">هتظهر على الموقع خلال دقيقة أو اتنين.</p><a class="btn" href="../#cases" target="_blank">افتح الموقع</a><button class="btn ghost" data-close>تمام</button>`;
   }catch(e){
     $('#progBody').innerHTML=`<h2>حصلت مشكلة</h2><p class="err">${e.message}</p><p class="note">ما اتنشرش حاجة. جرب تاني، ولو المشكلة فضلت ابعت صورة الشاشة دي.</p><button class="btn ghost" data-close>رجوع</button>`;
     if(!token()) askToken();
