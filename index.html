@@ -445,6 +445,14 @@ let cases = [], visible = [];
 Promise.all([getJSON("data/cases.json"), getJSON("data/experience.json"), getJSON("data/settings.json")])
   .then(([c, e, s]) => {
     cases = (c.cases || []).map((x, i) => ({ t: x.title, type: x.type, note: x.note, img: x.image, no: String(i + 1).padStart(2, "0") }));
+    // extra categories added from /add live in cases.json "types"; a chip shows once it has a case
+    const filters = document.querySelector("#cases .filters");
+    (c.types || []).forEach(t => {
+      if (!t || !t.id || TYPES[t.id]) return;
+      TYPES[t.id] = t.name;
+      if (!cases.some(x => x.type === t.id)) return;
+      filters.insertAdjacentHTML("beforeend", `<button class="chip" type="button" data-f="${esc(t.id)}" aria-pressed="false">${esc(t.name)}<span class="n"></span></button>`);
+    });
     document.querySelectorAll(".chip").forEach(chip => {
       const f = chip.dataset.f;
       chip.querySelector(".n").textContent = f === "all" ? cases.length : cases.filter(x => x.type === f).length;
@@ -474,15 +482,16 @@ function renderCases(filter) {
     <button class="case" type="button" data-i="${i}">
       <div class="shot"><img src="${esc(c.img)}" alt="Case ${c.no}: ${esc(c.t)}" loading="lazy"></div>
       <div class="info">
-        <div><h3>${esc(c.t)}</h3><p class="tag">${TYPES[c.type] || ""}${c.note ? " · " + esc(c.note) : ""}</p></div>
+        <div><h3>${esc(c.t)}</h3><p class="tag">${esc(TYPES[c.type] || "")}${c.note ? " · " + esc(c.note) : ""}</p></div>
         <span class="no">${c.no}</span>
       </div>
     </button>`).join("");
 }
-document.querySelectorAll(".chip").forEach(chip => chip.addEventListener("click", () => {
+document.querySelector("#cases .filters").addEventListener("click", e => {
+  const chip = e.target.closest(".chip"); if (!chip) return;
   document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === chip));
   renderCases(chip.dataset.f);
-}));
+});
 
 // lightbox
 const lb = document.getElementById("lightbox"), lbImg = document.getElementById("lb-img"), lbTitle = document.getElementById("lb-title");
