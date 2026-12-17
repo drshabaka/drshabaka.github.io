@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>حالاتي — Dr. Mahmoud Shabaka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#102a37;--blue:#0d8f8a;--soft:#E3F2F1;--gold:#0d8f8a;--bg:#fff;--ink:#0E1530;--muted:#5B6485;--line:#E3E7F2;--red:#D63B3B;--green:#1FA855}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:"Cairo",system-ui,sans-serif;overscroll-behavior-y:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.app{max-width:560px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:110px}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.top b{font-size:1.05rem;direction:ltr}
+.top a{color:var(--blue);font-weight:600;font-size:.9rem;text-decoration:none}
+.prof{display:flex;align-items:center;gap:18px;padding:20px 16px 14px}
+.prof img{width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:50% 15%;border:3px solid #fff;box-shadow:0 0 0 2px var(--gold)}
+.prof .stats{display:flex;gap:22px;text-align:center}
+.prof .stats b{display:block;font-size:1.2rem}
+.prof .stats span{font-size:.82rem;color:var(--muted)}
+.bio{padding:0 16px 14px;font-size:.92rem;line-height:1.5}
+.bio b{direction:ltr;display:inline-block}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;border:1px solid var(--line);padding:6px 14px;border-radius:99px;font-size:.85rem;font-weight:600}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.cell{position:relative;aspect-ratio:1;background:var(--soft);overflow:hidden}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell .n{position:absolute;bottom:4px;right:6px;color:#fff;font-size:.75rem;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);direction:ltr}
+.cell .multi{position:absolute;top:6px;left:6px;width:18px;height:18px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.fab{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--navy));color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(13,143,138,.4);z-index:6}
+.fab svg{width:30px;height:30px}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:20;background:#fff;display:none;flex-direction:column;max-width:560px;margin:0 auto}
+.sheet.open{display:flex}
+.sh-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sh-top b{font-size:1.05rem}
+.sh-top .x{font-size:1.6rem;line-height:1;width:36px}
+.sh-top .go{color:var(--blue);font-weight:700}
+.sh-top .go[disabled]{opacity:.35}
+.sh-body{flex:1;overflow-y:auto;padding:16px}
+.big{aspect-ratio:1;background:var(--soft);border-radius:14px;overflow:hidden;display:flex;scroll-snap-type:x mandatory;overflow-x:auto;scrollbar-width:none;direction:ltr}
+.big::-webkit-scrollbar{display:none}
+.big img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.pickhint{display:grid;place-items:center;width:100%;color:var(--muted);text-align:center;gap:8px;padding:20px}
+.pickhint svg{width:56px;height:56px;color:var(--blue)}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:12px 0;direction:ltr}
+.th{position:relative;flex:0 0 70px;height:70px;border-radius:10px;overflow:hidden;border:2px solid transparent}
+.th img{width:100%;height:100%;object-fit:cover}
+.th .rm{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;text-align:center}
+.th .no{position:absolute;bottom:2px;left:4px;color:#fff;font-size:.7rem;font-weight:700;text-shadow:0 1px 2px #000}
+.addmore{flex:0 0 70px;height:70px;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--blue);font-size:1.8rem}
+.lbl{font-weight:700;margin:14px 0 8px;font-size:.95rem}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cat{border:1px solid var(--line);padding:8px 14px;border-radius:99px;font-weight:600;font-size:.88rem;direction:ltr}
+.cat.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.note{color:var(--muted);font-size:.85rem;margin-top:14px;line-height:1.6}
+.bar{height:6px;background:var(--soft);border-radius:6px;overflow:hidden;margin:20px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.center{text-align:center;padding:40px 10px}
+.center h2{margin:10px 0}
+.ok{width:72px;height:72px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;margin:0 auto}
+.ok svg{width:40px;height:40px}
+.btn{display:block;width:100%;padding:14px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:1rem;margin-top:16px;text-align:center;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:#fff;color:var(--red);border:1px solid #f1caca}
+.inp{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;direction:ltr;font-size:.9rem}
+.err{color:var(--red);font-size:.88rem;margin-top:10px}
+.srow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.srow img{width:54px;height:54px;border-radius:8px;object-fit:cover;flex:none}
+.srow .t{flex:1;min-width:0}
+.srow .t b{display:block;direction:ltr;text-align:right}
+.srow .t span{font-size:.8rem;color:var(--muted)}
+.srow .pos{width:26px;text-align:center;font-weight:700;color:var(--muted);flex:none}
+.srow button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);font-size:1.1rem;flex:none}
+.srow button:disabled{opacity:.3}
+.srow.moved{background:#FFF8E6}
+.view .big{border-radius:0}
+.view .meta{padding:12px 16px}
+.view .meta b{direction:ltr;display:inline-block}
+.dots{display:flex;justify-content:center;gap:5px;padding:10px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--blue)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><b>drshabaka</b><span><button id="sortBtn" style="color:var(--blue);font-weight:600;font-size:.9rem;margin-left:14px">ترتيب ⇅</button><a href="../" target="_blank">الموقع ↗</a></span></div>
+  <div class="prof">
+    <img src="../img/portrait.jpg" alt="">
+    <div class="stats"><div><b id="cnt">–</b><span>حالة</span></div><div><b id="pcnt">–</b><span>نوع</span></div></div>
+  </div>
+  <div class="bio"><b>Dr. Mahmoud Shabaka</b><br>اضغط <b>+</b> عشان تضيف حالة جديدة، واضغط على أي حالة عشان تشوفها أو تمسحها.</div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>جاري التحميل…</div>
+</div>
+<button class="fab" id="fab" aria-label="حالة جديدة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<input type="file" id="file" accept="image/*" multiple hidden>
+
+<!-- New case -->
+<div class="sheet" id="new">
+  <div class="sh-top"><button class="x" data-close>×</button><b>حالة جديدة</b><button class="go" id="publish" disabled>نشر</button></div>
+  <div class="sh-body">
+    <div class="big" id="big"><div class="pickhint" id="pickhint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>اضغط هنا واختار صور الحالة</div></div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="lbl">اسم الحالة</div>
+    <input class="inp" id="ttl" placeholder="Root canal treatment" autocomplete="off">
+    <div class="lbl">نوع الحالة</div>
+    <div class="cats" id="cats"></div>
+    <p class="note">لو اخترت أكتر من صورة هيتجمّعوا في صورة واحدة زي باقي الحالات (أول ٤ صور). الصور هتتصغّر تلقائي عشان الموقع يفضل سريع. لو سيبت الاسم فاضي هيتكتب اسم النوع. الحالة هتظهر على الموقع بعد دقيقة أو اتنين من النشر.</p>
+  </div>
+</div>
+
+<!-- Progress / done -->
+<div class="sheet" id="prog">
+  <div class="sh-body center" id="progBody"></div>
+</div>
+
+<!-- View case -->
+<div class="sheet view" id="view">
+  <div class="sh-top"><button class="x" data-close>×</button><b id="vTitle"></b><span style="width:36px"></span></div>
+  <div class="sh-body" style="padding:0">
+    <div class="big" id="vBig"></div>
+    <div class="dots" id="vDots"></div>
+    <div class="meta"><b id="vCat"></b> · <span id="vCount"></span></div>
+    <div style="padding:0 16px 30px"><button class="btn red" id="vDel">مسح الحالة دي</button></div>
+  </div>
+</div>
+
+<!-- Reorder -->
+<div class="sheet" id="sort">
+  <div class="sh-top"><button class="x" data-close>×</button><b>ترتيب الحالات</b><button class="go" id="sortSave" disabled>حفظ</button></div>
+  <div class="sh-body" style="padding:8px 12px">
+    <p class="note" style="margin:0 4px 8px">الترتيب هنا هو نفس ترتيبها على الموقع. استخدم الأسهم عشان تطلّع أو تنزّل أي حالة، أو ⤒ عشان تخليها الأولى.</p>
+    <div id="sortList"></div>
+  </div>
+</div>
+
+<!-- Setup -->
+<div class="sheet" id="setup">
+  <div class="sh-top"><button class="x" data-close>×</button><b>تفعيل الإضافة</b><span style="width:36px"></span></div>
+  <div class="sh-body">
+    <p>عشان تقدر تنشر حالات من الموبايل ده، محتاجين نحط <b>مفتاح GitHub</b> مرة واحدة بس.</p>
+    <div class="lbl">المفتاح</div>
+    <input class="inp" id="tok" placeholder="github_pat_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="err" id="tokErr"></div>
+    <button class="btn" id="tokSave">حفظ</button>
+    <p class="note">المفتاح بيتحفظ على الموبايل ده بس، ومحدش غيرك يقدر يشوفه أو ينشر. لو غيرت الموبايل هتحتاج تحطه تاني.</p>
+  </div>
+</div>
+
+<script>
+const OWNER='drshabaka', REPO='drshabaka.github.io', BRANCH='main', API='https://api.github.com';
+const TYPES={endo:'Root canal',resto:'Fillings',surgery:'Surgery'}; const CATS=Object.keys(TYPES);
+const toView=j=>({items:(j.cases||[]).map(c=>({title:c.title,category:c.type,note:c.note||'',image:c.image}))});
+const tn=k=>TYPES[k]||k;
+const $=s=>document.querySelector(s);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let data={items:[]}, flt='All', picks=[], cat=null, viewIdx=-1;
+
+/* ---------- read the site's cases (public) ---------- */
+async function load(){
+  $('#empty').hidden=false;
+  try{ data=toView(await (await fetch('../data/cases.json?t='+Date.now(),{cache:'no-store'})).json()); }catch(e){ $('#empty').textContent='مش قادر أحمّل الحالات. اتأكد من النت.'; return; }
+  $('#empty').hidden=true; render();
+}
+const pics=c=>(c.gallery&&c.gallery.length?c.gallery:[c.image]);
+function render(){
+  const items=data.items||[];
+  $('#cnt').textContent=items.length; $('#pcnt').textContent=new Set(items.map(c=>c.category)).size;
+  const cats=['All',...new Set(items.map(c=>c.category))];
+  $('#tabs').innerHTML=cats.map(c=>`<button class="tab${c===flt?' on':''}" data-c="${c}">${c==='All'?'الكل':tn(c)}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{flt=b.dataset.c;render();});
+  const list=items.map((c,i)=>({c,i})).filter(x=>flt==='All'||x.c.category===flt);
+  $('#grid').innerHTML=list.map(({c,i})=>`<button class="cell" data-i="${i}"><img src="../${c.image}" loading="lazy" alt="">${pics(c).length>1?'<svg class="multi" viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h11a3 3 0 0 1 3 3v11h-2V6a1 1 0 0 0-1-1H7z"/><rect x="3" y="7" width="14" height="14" rx="2"/></svg>':''}<span class="n">${c.title}</span></button>`).join('');
+  document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>openView(+b.dataset.i));
+}
+
+/* ---------- sheets ---------- */
+const open=id=>{$(id).classList.add('open');document.body.style.overflow='hidden';};
+const close=id=>{$(id).classList.remove('open');document.body.style.overflow='';};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close('#'+b.closest('.sheet').id));
+
+/* ---------- view / delete ---------- */
+function openView(i){
+  viewIdx=i; const c=data.items[i], p=pics(c);
+  $('#vTitle').textContent=c.title; $('#vCat').textContent=tn(c.category); $('#vCount').textContent=c.note||('Case '+(i+1));
+  $('#vBig').innerHTML=p.map(s=>`<img src="../${s}" alt="">`).join('');
+  $('#vDots').innerHTML=p.length>1?p.map((_,k)=>`<i class="${k?'':'on'}"></i>`).join(''):'';
+  $('#vBig').onscroll=()=>{const k=Math.round($('#vBig').scrollLeft/$('#vBig').clientWidth);document.querySelectorAll('#vDots i').forEach((d,j)=>d.classList.toggle('on',j===k));};
+  open('#view');
+}
+$('#vDel').onclick=async()=>{
+  const c=data.items[viewIdx]; if(!c)return;
+  if(!confirm(`متأكد إنك عايز تمسح الحالة دي (${c.title})؟ مش هتظهر على الموقع تاني.`))return;
+  if(!token())return askToken();
+  close('#view'); await publish({remove:viewIdx});
+};
+
+/* ---------- reorder ---------- */
+let sorted=[], moved=null;
+$('#sortBtn').onclick=()=>{ if(!token())return askToken(); sorted=data.items.slice(); moved=null; drawSort(); $('#sortSave').disabled=true; open('#sort'); };
+function drawSort(){
+  $('#sortList').innerHTML=sorted.map((c,i)=>`<div class="srow${c===moved?' moved':''}"><span class="pos">${i+1}</span><img src="../${c.image}" loading="lazy"><div class="t"><b>${c.title}</b><span>${tn(c.category)}</span></div><button data-a="top" data-i="${i}" ${i?'':'disabled'}>⤒</button><button data-a="up" data-i="${i}" ${i?'':'disabled'}>↑</button><button data-a="down" data-i="${i}" ${i<sorted.length-1?'':'disabled'}>↓</button></div>`).join('');
+  document.querySelectorAll('.srow button').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i, j=b.dataset.a==='top'?0:b.dataset.a==='up'?i-1:i+1;
+    const [it]=sorted.splice(i,1); sorted.splice(j,0,it); moved=it; drawSort();
+    $('#sortSave').disabled=sorted.every((c,k)=>c===data.items[k]);
+    const row=document.querySelectorAll('.srow')[j]; row&&row.scrollIntoView({block:'nearest'});
+  });
+}
+$('#sortSave').onclick=async()=>{ close('#sort'); await publish({order:sorted.map(c=>c.image)}); };
+
+/* ---------- new case ---------- */
+$('#fab').onclick=()=>{ if(!token())return askToken(); picks=[]; cat=null; $('#ttl').value=''; drawNew(); open('#new'); };
+$('#big').onclick=e=>{ if(!picks.length) $('#file').click(); };
+$('#file').onchange=async e=>{
+  const files=[...e.target.files]; e.target.value='';
+  for(const f of files){ try{ picks.push(await shrink(f)); }catch(err){ alert('صورة مش مدعومة: '+f.name); } }
+  drawNew();
+};
+function drawNew(){
+  $('#big').innerHTML=picks.length?picks.map(p=>`<img src="${p.url}" alt="">`).join(''):$('#big').innerHTML.includes('pickhint')?$('#big').innerHTML:`<div class="pickhint" id="pickhint">اضغط هنا واختار صور الحالة</div>`;
+  if(!picks.length) $('#big').innerHTML=`<div class="pickhint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:56px;height:56px;color:var(--blue)"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>اضغط هنا واختار صور الحالة</div>`;
+  $('#thumbs').innerHTML=picks.map((p,k)=>`<div class="th"><img src="${p.url}"><button class="rm" data-k="${k}">×</button><span class="no">${k+1}</span></div>`).join('')+(picks.length?`<button class="addmore" id="more">+</button>`:'');
+  document.querySelectorAll('.th .rm').forEach(b=>b.onclick=()=>{picks.splice(+b.dataset.k,1);drawNew();});
+  if($('#more'))$('#more').onclick=()=>$('#file').click();
+  $('#cats').innerHTML=CATS.map(c=>`<button class="cat${c===cat?' on':''}" data-c="${c}">${tn(c)}</button>`).join('');
+  document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{cat=b.dataset.c;drawNew();});
+  $('#publish').disabled=!(picks.length&&cat);
+}
+$('#publish').onclick=async()=>{ if(!picks.length||!cat)return; close('#new'); await publish({add:{photos:picks,category:cat,title:($('#ttl').value.trim()||(cat==='endo'?'Root canal treatment':cat==='resto'?'Composite restoration':'Surgical extraction'))}}); };
+
+/* image -> JPEG, max 1200px */
+function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});}
+async function shrink(file){
+  const url=URL.createObjectURL(file); const im=await loadImg(url);
+  const s=Math.min(1,1200/Math.max(im.naturalWidth,im.naturalHeight));
+  const cv=document.createElement('canvas'); cv.width=Math.round(im.naturalWidth*s); cv.height=Math.round(im.naturalHeight*s);
+  cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(url);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.8));
+  return {blob,url:URL.createObjectURL(blob),img:cv};
+}
+/* cover like the site: 4 -> 2x2, fewer -> side by side */
+async function cover(photos){
+  const cv=document.createElement('canvas'); cv.width=cv.height=1000; const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,1000,1000);
+  const fit=(src,x,y,w,h)=>{const sw=src.width,sh=src.height,r=Math.max(w/sw,h/sh),cw=w/r,ch=h/r;g.drawImage(src,(sw-cw)/2,(sh-ch)/2,cw,ch,x,y,w,h);};
+  if(photos.length>=4){photos.slice(0,4).forEach((p,k)=>fit(p.img,(k%2)*504,Math.floor(k/2)*504,496,496));}
+  else{const m=photos.length,w=Math.floor((1000-8*(m-1))/m);photos.forEach((p,k)=>fit(p.img,k*(w+8),0,w,1000));}
+  return await new Promise(r=>cv.toBlob(r,'image/jpeg',.78));
+}
+
+/* ---------- GitHub ---------- */
+/* one-time setup link: .../add/#k=TOKEN saves the key and removes it from the address bar */
+if(location.hash.startsWith('#k=')){const k=decodeURIComponent(location.hash.slice(3)).trim();if(k)store.set('gh_token',k);history.replaceState(null,'',location.pathname);}
+const token=()=>store.get('gh_token');
+function askToken(){ $('#tokErr').textContent=''; $('#tok').value=''; open('#setup'); }
+$('#tokSave').onclick=async()=>{
+  const t=$('#tok').value.trim(); if(!t){$('#tokErr').textContent='الصق المفتاح الأول';return;}
+  $('#tokSave').textContent='بتأكد…';
+  try{ const r=await fetch(`${API}/repos/${OWNER}/${REPO}`,{headers:{Authorization:'Bearer '+t}}); const j=await r.json();
+    if(!r.ok||!(j.permissions&&j.permissions.push)) throw new Error(r.ok?'المفتاح ده مش معاه صلاحية الكتابة على الريبو':'المفتاح غلط أو منتهي');
+    store.set('gh_token',t); close('#setup');
+  }catch(e){ $('#tokErr').textContent=e.message; }
+  $('#tokSave').textContent='حفظ';
+};
+async function gh(path,opt={}){
+  const r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+token(),Accept:'application/vnd.github+json','Content-Type':'application/json',...(opt.headers||{})}});
+  if(r.status===401){store.del('gh_token');throw new Error('المفتاح مبقاش شغال. حطه تاني.');}
+  if(!r.ok) throw new Error('GitHub: '+r.status+' '+(await r.text()).slice(0,120));
+  return r.json();
+}
+const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result.split(',')[1]);fr.readAsDataURL(blob);});
+const utf8b64=s=>btoa(unescape(encodeURIComponent(s)));
+function progress(pct,msg){ $('#progBody').innerHTML=`<h2>${msg}</h2><div class="bar"><i style="width:${pct}%"></i></div><p class="note">ما تقفلش الصفحة لحد ما يخلص</p>`; }
+
+async function publish({add,remove,order}){
+  open('#prog'); progress(5,'بجهّز…');
+  try{
+    const ref=await gh(`/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`);
+    const base=await gh(`/repos/${OWNER}/${REPO}/git/commits/${ref.object.sha}`);
+    const cur=await gh(`/repos/${OWNER}/${REPO}/contents/data/cases.json?ref=${ref.object.sha}`);
+    const json=JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g,'')))));
+    const tree=[]; let msg;
+    if(add){
+      const nums=json.cases.map(c=>parseInt((c.image.match(/case-(\d+)\./)||[])[1]||0));
+      const n=Math.max(0,...nums)+1, nn=String(n).padStart(2,'0');
+      const path=`img/case-${nn}.jpg`;
+      const blob=add.photos.length===1?add.photos[0].blob:await cover(add.photos);
+      progress(40,'برفع الصورة…');
+      const bl=await gh(`/repos/${OWNER}/${REPO}/git/blobs`,{method:'POST',body:JSON.stringify({content:await b64(blob),encoding:'base64'})});
+      tree.push({path,mode:'100644',type:'blob',sha:bl.sha});
+      json.cases.push({title:add.title,type:add.category,note:'',image:path});
+      msg=`Add case ${n} (${add.category})`;
+    } else if(order){
+      const pos=new Map(order.map((im,k)=>[im,k]));
+      json.cases.sort((a,b)=>(pos.has(a.image)?pos.get(a.image):1e6)-(pos.has(b.image)?pos.get(b.image):1e6));
+      msg='Reorder cases';
+    } else {
+      const c=data.items[remove]; const i=json.cases.findIndex(x=>x.image===c.image);
+      if(i<0) throw new Error('الحالة دي مش موجودة');
+      const gone=json.cases.splice(i,1)[0];
+      for(const p of [gone.image]) tree.push({path:p.split('?')[0],mode:'100644',type:'blob',sha:null});
+      msg=`Remove ${gone.title}`;
+    }
+    progress(90,'بحفظ الحالات…');
+    tree.push({path:'data/cases.json',mode:'100644',type:'blob',content:JSON.stringify(json,null,2)});
+    const t=await gh(`/repos/${OWNER}/${REPO}/git/trees`,{method:'POST',body:JSON.stringify({base_tree:base.tree.sha,tree})});
+    const cm=await gh(`/repos/${OWNER}/${REPO}/git/commits`,{method:'POST',body:JSON.stringify({message:msg,tree:t.sha,parents:[ref.object.sha]})});
+    await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`,{method:'PATCH',body:JSON.stringify({sha:cm.sha})});
+    data=toView(json); flt='All'; render();
+    $('#progBody').innerHTML=`<div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div><h2>${add?'اتنشرت!':order?'اتحفظ الترتيب':'اتمسحت'}</h2><p class="note">هتظهر على الموقع خلال دقيقة أو اتنين.</p><a class="btn" href="../#cases" target="_blank">افتح الموقع</a><button class="btn ghost" data-close>تمام</button>`;
+  }catch(e){
+    $('#progBody').innerHTML=`<h2>حصلت مشكلة</h2><p class="err">${e.message}</p><p class="note">ما اتنشرش حاجة. جرب تاني، ولو المشكلة فضلت ابعت صورة الشاشة دي.</p><button class="btn ghost" data-close>رجوع</button>`;
+    if(!token()) askToken();
+  }
+  $('#progBody').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close('#prog'));
+}
+load();
+</script>
+</body>
+</html>
